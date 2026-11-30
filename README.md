@@ -8,7 +8,8 @@ A phone-friendly web app that turns photos of documents into flat, straight scan
    at the page's edge. Drag any circle to fine-tune; a magnifier shows exactly where it lands.
    **Folded pages** (folded in half or in three, like a letter) are recognized from the bends in the page
    edges: each fold is shown as a dashed line with a small handle at each end that you can drag too.
-   *Auto* re-applies the detection, *Reset* starts over.
+   *Auto* re-applies the detection, *Reset* starts over. **Rotate** turns the photo a quarter turn while you
+   crop, and the page comes out the way you see it.
    Optionally lock the shape to A4, US Letter, ID card or square.
 3. **Straighten**: the page is perspective-corrected into a rectangle. Its real proportions are worked
    out from the perspective (and snapped to A4 / US Letter when close). On folded pages, each flat panel
