@@ -2,7 +2,8 @@
 
 A phone-friendly web app that turns photos of documents into flat, straight scans, saved as photos or as a PDF.
 
-1. **Take a photo** (opens the camera) or **choose one from your gallery**.
+1. **Take a photo** (opens the camera) or **choose from your gallery**, where you can pick
+   **several photos at once**: each one is cropped and straightened automatically.
 2. **Corners**: the page edges are **detected automatically**, including colored bands and logos printed
    at the page's edge. Drag any circle to fine-tune; a magnifier shows exactly where it lands.
    **Folded pages** (folded in half or in three, like a letter) are recognized from the bends in the page
@@ -12,20 +13,30 @@ A phone-friendly web app that turns photos of documents into flat, straight scan
 3. **Straighten**: the page is perspective-corrected into a rectangle. Its real proportions are worked
    out from the perspective (and snapped to A4 / US Letter when close). On folded pages, each flat panel
    is straightened separately, so text stays level on both sides of a fold.
-4. **Look**: *Original*, *Magic color* (removes shadows, whitens the paper), *Grayscale* or *Black & white*.
-   **Adjust**: sliders for exposure, brightness, contrast, saturation and warmth (double-click a slider to zero it).
-   Rotate if needed.
-5. **Save**:
-   - **Photo** saves a JPEG. iPhone: tap *Save Image* in the share sheet to put it in Photos.
-     Android: pick your gallery app in the share sheet, or it lands in *Downloads*.
-   - **PDF** saves a PDF. iPhone: tap *Save to Files*.
-   - **+ Page** keeps this page and goes back to scan the next one, so several pages end up in one PDF.
-     The PDF button shows how many pages it will contain.
+4. **Look**:
+   - *Original*: as photographed.
+   - *Magic color*: removes shadows and color casts (warm light), turns the paper white and text black,
+     and keeps colored print (stamps, logos, highlighter, photos) in color.
+   - *Grayscale*: the same clean-up, in grays.
+   - *Black & white*: crisp black on white with smooth letter edges; stamps and signatures stay visible.
+   **Adjust**: sliders for exposure, brightness, contrast, saturation and warmth (double-click a slider to
+   zero it). *Use this look on all pages* applies the look and sliders to every page. New pages start with
+   the look you picked last. *Crop* goes back to the corners, *Rotate* turns the page.
+5. **Pages**: all pages as thumbnails. **Press and hold a page, then drag it** to change the order
+   (with a mouse, just drag). Tap a page to edit it, × to remove it (with Undo). *Add* scans more pages.
+6. **Save**:
+   - **Photo** (on a page) saves that page as a JPEG; **Photos** (on the Pages screen) saves every page.
+     iPhone: tap *Save Image(s)* in the share sheet to put them in Photos.
+     Android: pick your gallery app in the share sheet, or they land in *Downloads*.
+   - **PDF** saves all pages, in order, as one PDF. iPhone: tap *Save to Files*.
+   - *New scan* clears the pages to start another document.
 
 Everything runs in the browser: the photo is never uploaded anywhere. No libraries are used.
 Page detection (Canny edges, brightness and background-color segmentation, convex hull,
 best-fit quadrilateral, then sub-pixel edge fitting and fold detection), the perspective
-warp, the filters and the PDF writer are all plain JavaScript in `index.html`.
+warp, the looks (a paper/lighting model fitted per page, then separate tone curves for
+neutral ink and colored print, plus light sharpening) and the PDF writer are all plain
+JavaScript in `index.html`.
 
 ## Run it
 

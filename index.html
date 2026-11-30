@@ -65,12 +65,6 @@
   #start .actions .btn { width: 100%; min-height: 56px; font-size: 17px; }
   #start ol { color: var(--muted); text-align: left; font-size: 14px; max-width: 320px; margin: 0; padding-left: 20px; }
   #start ol[hidden] { display: none; }
-  .pages-card { width: 100%; max-width: 320px; background: var(--panel); border-radius: 16px; padding: 14px; display: grid; gap: 10px; text-align: left; }
-  .pages-card[hidden] { display: none; }
-  .pages-card p { margin: 0; font-size: 15px; }
-  .pages-card p span { color: var(--muted); }
-  .pages-card .row { display: flex; gap: 8px; }
-  .pages-card .row button { flex: 1; min-height: 44px; }
   input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
   /* Corner editor */
@@ -111,14 +105,49 @@
   .save-note:empty { display: none; }
 
   /* Busy + toast */
-  #busy { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  #busy { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; z-index: 30; }
+  #busyText { margin: 0; color: #fff; font-weight: 600; min-height: 1.4em; }
   #busy[hidden] { display: none; }
   .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   #toast { position: fixed; left: 50%; top: calc(64px + var(--safe-t)); transform: translateX(-50%) translateY(-12px);
     background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600;
-    opacity: 0; transition: .2s; pointer-events: none; z-index: 11; max-width: calc(100% - 32px); text-align: center; }
+    opacity: 0; transition: .2s; pointer-events: none; z-index: 31; max-width: calc(100% - 32px); text-align: center;
+    display: flex; align-items: center; gap: 12px; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.show.actionable { pointer-events: auto; }
+  #toastAction { min-height: 32px; padding: 4px 10px; background: transparent; color: var(--accent); }
+  #toastAction[hidden] { display: none; }
+
+  /* All pages */
+  #pages header { padding-left: 16px; }
+  #pages main { overflow-y: auto; padding: 8px 16px 24px; -webkit-overflow-scrolling: touch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+  .tile { position: relative; aspect-ratio: 3 / 4; background: var(--panel); border-radius: 12px; display: flex;
+    align-items: center; justify-content: center; padding: 8px; cursor: grab; touch-action: pan-y;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .tile img { max-width: 100%; max-height: 100%; display: block; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.45); background: #fff; }
+  .tile .num { position: absolute; left: 6px; bottom: 6px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px;
+    background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .tile .del { position: absolute; top: 2px; right: 2px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%;
+    background: rgba(0,0,0,.55); }
+  .tile .del svg { width: 16px; height: 16px; }
+  .tile.placeholder { opacity: .25; }
+  .tile.pending img { opacity: .5; }
+  .drag-ghost { position: fixed; z-index: 25; pointer-events: none; margin: 0; transform: scale(1.06);
+    box-shadow: 0 14px 34px rgba(0,0,0,.6); outline: 2px solid var(--accent); }
+  .grid-hint { color: var(--muted); font-size: 13px; text-align: center; margin: 16px 0 0; }
+  .apply-all { display: flex; justify-content: center; padding: 0 16px 8px; margin-top: -4px; }
+  .apply-all[hidden] { display: none; }
+  .apply-all button { min-height: 34px; font-size: 14px; color: var(--accent); }
+  #resTitle { overflow: hidden; text-overflow: ellipsis; }
+
+  /* Add sheet */
+  .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet[hidden] { display: none; }
+  .sheet-panel { width: 100%; max-width: 480px; background: var(--panel); border-radius: 18px 18px 0 0;
+    padding: 16px 16px calc(16px + var(--safe-b)); display: grid; gap: 10px; }
+  .sheet-panel .btn, .sheet-panel button { width: 100%; min-height: 52px; }
 </style>
 </head>
 <body>
@@ -135,6 +164,9 @@
   <symbol id="i-magic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9"/><path d="M13 7l4 4"/><path d="M18 3v3M16.5 4.5h3M20 12v2M19 13h2M9 3v2M8 4h2"/></symbol>
   <symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 
 <!-- 1. Start -->
@@ -143,26 +175,17 @@
     <img class="hero" src="icon.svg" alt="">
     <div>
       <h2 id="startTitle">Pocket Scanner</h2>
-      <p class="lead">Snap a document. The page edges are found automatically; fine-tune the corners, then save a flat, straight scan.</p>
+      <p class="lead">Snap a document, or pick several photos at once. Page edges are found automatically; put the pages in order and save a clean scan or PDF.</p>
     </div>
     <div class="actions">
       <label class="btn primary" for="cameraInput"><svg class="i"><use href="#i-camera"/></svg>Take a photo</label>
       <label class="btn" for="libraryInput"><svg class="i"><use href="#i-image"/></svg>Choose from gallery</label>
     </div>
-    <div class="pages-card" id="pagesCard" hidden>
-      <p><strong id="pagesCount">1 page</strong> <span>ready for your PDF</span></p>
-      <div class="row">
-        <button id="discardPages">Discard</button>
-        <button class="primary" id="startPdf"><svg class="i"><use href="#i-pdf"/></svg>Save PDF</button>
-      </div>
-    </div>
-    <ol id="startSteps">
+    <ol>
       <li>Lay the page on a contrasting surface.</li>
       <li>Check the corners (drag a circle to fix one).</li>
-      <li>Pick a look, tune it, then save as a photo or PDF.</li>
+      <li>Pick a look, put the pages in order, then save as photos or a PDF.</li>
     </ol>
-    <input type="file" id="cameraInput" accept="image/*" capture="environment">
-    <input type="file" id="libraryInput" accept="image/*">
   </main>
 </section>
 
@@ -196,8 +219,9 @@
 <!-- 3. Result -->
 <section class="screen" id="result" hidden>
   <header>
-    <button class="ghost" id="resBack" aria-label="Adjust corners"><svg class="i"><use href="#i-back"/></svg></button>
-    <h1>Your scan</h1>
+    <button class="ghost" id="resBack" aria-label="All pages"><svg class="i"><use href="#i-back"/></svg></button>
+    <h1 id="resTitle">Your scan</h1>
+    <button class="ghost" id="resCrop"><svg class="i"><use href="#i-crop"/></svg>Crop</button>
     <button class="ghost" id="rotate"><svg class="i"><use href="#i-rotate"/></svg>Rotate</button>
   </header>
   <main><canvas id="preview"></canvas></main>
@@ -212,6 +236,7 @@
       <button class="chip" data-filter="gray" aria-pressed="false">Grayscale</button>
       <button class="chip" data-filter="bw" aria-pressed="false">Black &amp; white</button>
     </div>
+    <div class="apply-all" id="applyAllRow" hidden><button class="ghost" id="applyAll">Use this look on all pages</button></div>
     <div class="sliders" id="sliders" hidden>
       <label class="slider"><span>Exposure</span><input type="range" min="-100" max="100" value="0" data-adj="exposure"><output>0</output></label>
       <label class="slider"><span>Brightness</span><input type="range" min="-100" max="100" value="0" data-adj="brightness"><output>0</output></label>
@@ -223,14 +248,42 @@
   </div>
   <p class="save-note" id="saveNote"></p>
   <footer>
-    <button id="addPage" title="Add this page and scan another"><svg class="i"><use href="#i-plus"/></svg>Page</button>
+    <button id="addPage" title="Scan another page"><svg class="i"><use href="#i-plus"/></svg>Page</button>
     <button id="savePdf"><svg class="i"><use href="#i-pdf"/></svg>PDF<span class="badge" id="pdfBadge"></span></button>
     <button class="primary" id="save"><svg class="i"><use href="#i-save"/></svg>Photo</button>
   </footer>
 </section>
 
-<div id="busy" hidden><div class="spinner" role="status" aria-label="Working"></div></div>
-<div id="toast" role="status" aria-live="polite"></div>
+<!-- 4. All pages: reorder, open, remove -->
+<section class="screen" id="pages" hidden>
+  <header>
+    <h1 id="docTitle">Pages</h1>
+    <button class="ghost" id="docNew"><svg class="i"><use href="#i-trash"/></svg>New scan</button>
+  </header>
+  <main>
+    <div class="grid" id="grid"></div>
+    <p class="grid-hint" id="gridHint">Tap a page to edit it. Press and hold a page, then drag it to change the order.</p>
+  </main>
+  <footer>
+    <button id="docAdd"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+    <button id="docPhotos"><svg class="i"><use href="#i-save"/></svg>Photos</button>
+    <button class="primary" id="docPdf"><svg class="i"><use href="#i-pdf"/></svg>PDF</button>
+  </footer>
+</section>
+
+<!-- Add pages: camera or gallery -->
+<div class="sheet" id="addSheet" hidden>
+  <div class="sheet-panel" role="dialog" aria-label="Add pages">
+    <label class="btn primary" for="cameraInput"><svg class="i"><use href="#i-camera"/></svg>Take a photo</label>
+    <label class="btn" for="libraryInput"><svg class="i"><use href="#i-image"/></svg>Choose from gallery</label>
+    <button id="addCancel">Cancel</button>
+  </div>
+</div>
+<input type="file" id="cameraInput" accept="image/*" capture="environment">
+<input type="file" id="libraryInput" accept="image/*" multiple>
+
+<div id="busy" hidden><div class="spinner" role="status" aria-label="Working"></div><p id="busyText"></p></div>
+<div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastAction" hidden></button></div>
 
 <script>
 "use strict";
@@ -257,33 +310,48 @@ const state = {
   filter: "magic",
   adj: { ...ADJ_ZERO },
   rotation: 0,      // quarter turns clockwise
-  blob: null,       // JPEG of the final scan, prepared ahead so sharing stays inside the tap
-  jpeg: null,       // { bytes, w, h } of the same JPEG, for the PDF
-  pages: [],        // pages collected for a multi-page PDF
-  currentAdded: false,
+  doc: [],          // the pages of the document, in order
+  page: null,       // the page whose photo is loaded in the fields above
 };
 
 /* ---------- Helpers ---------- */
 function showScreen(id) {
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
   if (id === "adjust") requestAnimationFrame(layoutEditor);
-  updatePagesUI();
 }
 let toastTimer;
-function toast(msg, ms = 2600) {
-  const t = $("#toast");
-  t.textContent = msg; t.classList.add("show");
+// Short message at the top; `action` ({ label, fn }) adds a button such as Undo.
+function toast(msg, ms = 2600, action) {
+  const t = $("#toast"), b = $("#toastAction");
+  $("#toastText").textContent = msg;
+  b.hidden = !action;
+  t.classList.toggle("actionable", !!action);
+  if (action) { b.textContent = action.label; b.onclick = () => { t.classList.remove("show"); action.fn(); }; }
+  t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
 }
-function busy(on) { $("#busy").hidden = !on; }
+function busy(on, text = "") { $("#busy").hidden = !on; $("#busyText").textContent = text; }
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-/* ---------- 1. Load photo ---------- */
-async function loadFile(file) {
-  if (!file) return;
-  busy(true);
+/* ---------- 1. Pages and photos ----------
+   The document is a list of pages. Each page keeps its original photo (compressed;
+   it is only opened while that page is being edited), its corners and folds, its
+   look, and the finished JPEG plus a thumbnail. */
+let nextPageId = 1;
+const LOOK_KEY = "pocket-scanner-look";
+function preferredLook() { try { return localStorage.getItem(LOOK_KEY) || "magic"; } catch { return "magic"; } }
+function rememberLook(f) { try { localStorage.setItem(LOOK_KEY, f); } catch { /* private mode */ } }
+const copyPts = (pts) => pts.map((p) => [p[0], p[1]]);
+const copyFolds = (f) => f && { axis: f.axis, lines: f.lines.map(copyPts) };
+function newPage(file) {
+  return { id: nextPageId++, file, auto: null, corners: null, folds: null, ratio: "auto",
+    filter: preferredLook(), adj: { ...ADJ_ZERO }, rotation: 0, jpeg: null, thumb: null, stale: false };
+}
+
+// Opens a photo as a full-size canvas (at most MAX_SRC) plus an editor-size copy.
+async function decodePhoto(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => {
@@ -294,32 +362,94 @@ async function loadFile(file) {
     });
     // Browsers apply the photo's EXIF rotation when drawing it.
     const k = Math.min(1, MAX_SRC / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
     const c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    c.getContext("2d").drawImage(img, 0, 0, w, h);
-    const kv = Math.min(1, VIEW_MAX / Math.max(w, h));
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const kv = Math.min(1, VIEW_MAX / Math.max(c.width, c.height));
     const v = document.createElement("canvas");
-    v.width = Math.round(w * kv); v.height = Math.round(h * kv);
+    v.width = Math.round(c.width * kv); v.height = Math.round(c.height * kv);
     v.getContext("2d").drawImage(c, 0, 0, v.width, v.height);
+    return { c, v, kv };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// Makes `page` the one being worked on: opens its photo and copies its settings.
+// The first time a page is opened, its edges are detected.
+async function loadPage(page, detect) {
+  await flushExport();
+  const { c, v, kv } = await decodePhoto(page.file);
+  if (detect) {
     let found = null;
     try { found = detectDocument(v); } catch (e) { console.warn("Edge detection failed", e); }
-    const toSrc = ([x, y]) => [clamp(x / kv, 0, w), clamp(y / kv, 0, h)];
-    const auto = found && {
+    const toSrc = ([x, y]) => [clamp(x / kv, 0, c.width), clamp(y / kv, 0, c.height)];
+    page.auto = found && {
       corners: found.quad.map(toSrc),
       folds: found.folds && { axis: found.folds.axis, lines: found.folds.lines.map((l) => l.map(toSrc)) },
     };
-    Object.assign(state, { src: c, srcData: null, view: v, auto });
-    applyAuto();
-    if (!auto) state.corners = defaultCorners(w, h);
-    setHint(autoHint());
-    showScreen("adjust");
-  } catch (e) {
-    toast(e.message || "Could not open the photo.");
-  } finally {
-    URL.revokeObjectURL(url);
-    busy(false);
+    page.corners = page.auto ? copyPts(page.auto.corners) : defaultCorners(c.width, c.height);
+    page.folds = page.auto ? copyFolds(page.auto.folds) : null;
   }
+  Object.assign(state, { page, src: c, srcData: null, view: v, auto: page.auto, base: null, full: {}, small: {} });
+  restoreFromPage(page);
+}
+// The editing copy of a page's settings (corner edits only reach the page on "Straighten").
+function restoreFromPage(page) {
+  Object.assign(state, {
+    corners: copyPts(page.corners), folds: copyFolds(page.folds), ratio: page.ratio,
+    filter: page.filter, adj: { ...page.adj }, rotation: page.rotation,
+  });
+}
+function straighten() {
+  state.base = warp(outputLayout(state.corners, state.folds));
+  state.full = {}; state.small = {};
+}
+
+// Adds photos to the document. A single photo opens its corners for checking; several
+// are cropped and straightened automatically, then shown together as pages.
+async function addPhotos(files) {
+  if (!files.length) return;
+  if (files.length === 1) {
+    busy(true);
+    try {
+      const page = newPage(files[0]);
+      await loadPage(page, true);
+      state.doc.push(page);
+      setHint(autoHint());
+      openCorners();
+    } catch (e) {
+      toast(e.message || "Could not open the photo.");
+    } finally {
+      busy(false);
+    }
+    return;
+  }
+  let failed = 0;
+  for (let i = 0; i < files.length; i++) {
+    busy(true, `Preparing page ${i + 1} of ${files.length}…`);
+    await nextFrame();
+    const page = newPage(files[i]);
+    try {
+      await loadPage(page, true);
+      straighten();
+      setPageOutput(page, await renderOutput());
+      state.doc.push(page);
+    } catch (e) {
+      console.error(e); failed++;
+    }
+  }
+  busy(false);
+  showPages();
+  if (failed) toast(`${failed} photo${failed > 1 ? "s" : ""} couldn't be opened.`);
+}
+for (const id of ["#cameraInput", "#libraryInput"]) {
+  $(id).addEventListener("change", (e) => {
+    const files = [...(e.target.files || [])];
+    e.target.value = ""; // allow picking the same photo again
+    $("#addSheet").hidden = true;
+    addPhotos(files);
+  });
 }
 function defaultCorners(w, h) {
   const mx = w * 0.1, my = h * 0.1;
@@ -337,13 +467,6 @@ function applyAuto() {
   state.folds = a && a.folds ? { axis: a.folds.axis, lines: a.folds.lines.map((l) => l.map((p) => [...p])) } : null;
 }
 function setHint(text) { const el = $("#adjHint"); el.textContent = text; el.hidden = !text; }
-for (const id of ["#cameraInput", "#libraryInput"]) {
-  $(id).addEventListener("change", (e) => {
-    const f = e.target.files && e.target.files[0];
-    e.target.value = ""; // allow picking the same file again
-    loadFile(f);
-  });
-}
 
 /* ---------- Automatic page detection ----------
    Three independent rough guesses at a small size:
@@ -1052,7 +1175,22 @@ $("#adjAuto").onclick = () => {
   else toast("Couldn't find the page edges in this photo. Place the corners by hand.");
   drawEditor();
 };
-$("#adjBack").onclick = () => showScreen("start");
+// Back: a photo that was just added is dropped; otherwise corner edits are discarded.
+$("#adjBack").onclick = () => {
+  const page = state.page;
+  if (page && !page.jpeg) {
+    state.doc.splice(state.doc.indexOf(page), 1);
+    state.page = null;
+    showPages();
+  } else {
+    Object.assign(state, { corners: copyPts(page.corners), folds: copyFolds(page.folds), ratio: page.ratio });
+    showResult();
+  }
+};
+function openCorners() {
+  for (const c of $("#ratioChips").children) c.setAttribute("aria-pressed", c.dataset.ratio === state.ratio);
+  showScreen("adjust");
+}
 $("#ratioChips").addEventListener("click", (e) => {
   const b = e.target.closest("[data-ratio]"); if (!b) return;
   state.ratio = b.dataset.ratio;
@@ -1215,82 +1353,165 @@ function warpPanel(out, q, [rx, ry, rw, rh]) {
 
 /* ---------- Looks (filters) ---------- */
 
-// Estimate the paper brightness at every pixel (removes shadows and uneven light).
-function paperBackground(gray, w, h) {
-  const f = Math.max(1, Math.ceil(Math.max(w, h) / 500));
-  const sw = Math.ceil(w / f), sh = Math.ceil(h / f);
-  let small = new Float32Array(sw * sh);
-  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-    let sum = 0, n = 0;
-    const yEnd = Math.min(h, (y + 1) * f), xEnd = Math.min(w, (x + 1) * f);
-    for (let yy = y * f; yy < yEnd; yy++) for (let xx = x * f; xx < xEnd; xx++) { sum += gray[yy * w + xx]; n++; }
-    small[y * sw + x] = sum / n;
-  }
-  const rMax = Math.max(2, Math.round(Math.max(sw, sh) / 90));   // wipe out text strokes
-  small = maxFilter1D(small, sw, sh, rMax, true);
-  small = maxFilter1D(small, sw, sh, rMax, false);
-  const rBlur = Math.max(3, Math.round(Math.max(sw, sh) / 40)); // smooth into a lighting map
-  for (let pass = 0; pass < 2; pass++) {
-    small = boxBlur(small, sw, sh, rBlur, true);
-    small = boxBlur(small, sw, sh, rBlur, false);
-  }
-  return { small, sw, sh, f };
-}
-function maxFilter1D(src, w, h, r, horiz) {
-  const out = new Float32Array(src.length);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let m = -Infinity;
-    for (let k = -r; k <= r; k++) {
-      const xx = horiz ? clamp(x + k, 0, w - 1) : x, yy = horiz ? y : clamp(y + k, 0, h - 1);
-      const v = src[yy * w + xx]; if (v > m) m = v;
+// Estimates the color of the bare paper everywhere on the page, so shadows, uneven
+// light and color casts can be removed. Works on blocks: each block's paper color is
+// the average of its brightest pixels. Blocks that are not bare paper (colored bands,
+// gray boxes, photos) are filled in from the paper around them.
+function paperModel(img) {
+  const { width: w, height: h, data: d } = img;
+  const S = Math.max(8, Math.round(Math.max(w, h) / 48)); // block size
+  const gw = Math.ceil(w / S), gh = Math.ceil(h / S), g = gw * gh;
+  const PR = new Float32Array(g), PG = new Float32Array(g), PB = new Float32Array(g), PL = new Float32Array(g);
+  const hist = new Uint32Array(256);
+  for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+    const x0 = bx * S, y0 = by * S, x1 = Math.min(w, x0 + S), y1 = Math.min(h, y0 + S);
+    hist.fill(0);
+    let cnt = 0;
+    for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) {
+      const j = (y * w + x) * 4;
+      hist[(77 * d[j] + 150 * d[j + 1] + 29 * d[j + 2]) >> 8]++; cnt++;
     }
-    out[y * w + x] = m;
+    // Average of the pixels between the 50th and 92nd brightness percentile: skips the
+    // ink, and isn't fooled by the brightest specks of camera noise.
+    let lo = 0, hi = 255, acc = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc < cnt * 0.5) lo = v + 1; if (acc < cnt * 0.92) hi = v + 1; }
+    let r = 0, gg = 0, b = 0, m = 0;
+    for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) {
+      const j = (y * w + x) * 4, l = (77 * d[j] + 150 * d[j + 1] + 29 * d[j + 2]) >> 8;
+      if (l >= lo && l <= hi) { r += d[j]; gg += d[j + 1]; b += d[j + 2]; m++; }
+    }
+    const i = by * gw + bx;
+    PR[i] = r / m; PG[i] = gg / m; PB[i] = b / m; PL[i] = 0.299 * PR[i] + 0.587 * PG[i] + 0.114 * PB[i];
   }
-  return out;
-}
-function boxBlur(src, w, h, r, horiz) {
-  const out = new Float32Array(src.length);
-  const len = horiz ? w : h, lines = horiz ? h : w;
-  for (let l = 0; l < lines; l++) {
-    const idx = (i) => (horiz ? l * w + clamp(i, 0, w - 1) : clamp(i, 0, h - 1) * w + l);
-    let sum = 0;
-    for (let k = -r; k <= r; k++) sum += src[idx(k)];
-    for (let i = 0; i < len; i++) {
-      out[horiz ? l * w + i : i * w + l] = sum / (2 * r + 1);
-      sum += src[idx(i + r + 1)] - src[idx(i - r)];
+  // Which blocks show bare paper? Fit a smooth lighting surface (cubic in x and y)
+  // to the block brightness, ignoring blocks well below it; shadows follow the
+  // surface, while gray boxes, colored bands and photos fall below it or are colored.
+  const sorted = Float32Array.from(PL).sort(), Lg = sorted[Math.floor(g * 0.9)];
+  const ok = new Uint8Array(g), colored = new Uint8Array(g), basis = new Float64Array(10);
+  // Overall paper color (under warm light, paper looks orange): judge color relative to it.
+  let wr = 0, wg = 0, wb = 0, wn = 0;
+  for (let i = 0; i < g; i++) if (PL[i] >= 0.85 * Lg) { wr += PR[i]; wg += PG[i]; wb += PB[i]; wn++; }
+  wr /= wn; wg /= wn; wb /= wn;
+  for (let i = 0; i < g; i++) {
+    const r = PR[i] / wr, gg = PG[i] / wg, b = PB[i] / wb, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    colored[i] = (mx - mn) / Math.max(mx, 0.01) >= 0.12 || PL[i] < 0.35 * Lg ? 1 : 0;
+    ok[i] = colored[i] ? 0 : 1;
+  }
+  const fillBasis = (bx, by) => {
+    const X = (bx + 0.5) / gw * 2 - 1, Y = (by + 0.5) / gh * 2 - 1;
+    basis.set([1, X, Y, X * X, X * Y, Y * Y, X * X * X, X * X * Y, X * Y * Y, Y * Y * Y]);
+  };
+  for (let it = 0; it < 4; it++) {
+    const A = new Float64Array(10 * 11);
+    let cnt = 0;
+    for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+      const i = by * gw + bx; if (!ok[i]) continue;
+      fillBasis(bx, by); cnt++;
+      for (let r = 0; r < 10; r++) { for (let c = 0; c < 10; c++) A[r * 11 + c] += basis[r] * basis[c]; A[r * 11 + 10] += basis[r] * PL[i]; }
+    }
+    if (cnt < 20) break;
+    for (let r = 0; r < 10; r++) A[r * 11 + r] += 1e-6 * cnt; // keep it well-posed
+    const coef = gauss(A, 10);
+    if (!coef) break;
+    for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+      const i = by * gw + bx; fillBasis(bx, by);
+      let fit = 0; for (let r = 0; r < 10; r++) fit += basis[r] * coef[r];
+      ok[i] = !colored[i] && PL[i] >= 0.92 * fit ? 1 : 0;
     }
   }
-  return out;
+  // Fill the other blocks from neighboring paper, growing inward.
+  let left = ok.reduce((a, v) => a + (v ? 0 : 1), 0);
+  if (left === g) { // nothing looked like paper: use the brightest blocks overall
+    const idx = PL.indexOf(Lg); for (let i = 0; i < g; i++) { PR[i] = PR[idx]; PG[i] = PG[idx]; PB[i] = PB[idx]; ok[i] = 1; }
+    left = 0;
+  }
+  while (left > 0) {
+    const nxt = ok.slice();
+    for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+      const i = by * gw + bx; if (ok[i]) continue;
+      let r = 0, gg = 0, b = 0, m = 0;
+      for (let y = Math.max(0, by - 1); y <= Math.min(gh - 1, by + 1); y++) for (let x = Math.max(0, bx - 1); x <= Math.min(gw - 1, bx + 1); x++) {
+        const k = y * gw + x; if (ok[k]) { r += PR[k]; gg += PG[k]; b += PB[k]; m++; }
+      }
+      if (m) { PR[i] = r / m; PG[i] = gg / m; PB[i] = b / m; nxt[i] = 1; left--; }
+    }
+    ok.set(nxt);
+  }
+  for (const a of [PR, PG, PB]) for (let pass = 0; pass < 2; pass++) { // smooth out block steps
+    const t = a.slice();
+    for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+      let s = 0, m = 0;
+      for (let y = Math.max(0, by - 1); y <= Math.min(gh - 1, by + 1); y++) for (let x = Math.max(0, bx - 1); x <= Math.min(gw - 1, bx + 1); x++) { s += t[y * gw + x]; m++; }
+      a[by * gw + bx] = s / m;
+    }
+  }
+  // Paper color at any pixel (bilinear between block centers), written into out[0..2].
+  const at = (x, y, out) => {
+    const fx = clamp((x + 0.5) / S - 0.5, 0, gw - 1), fy = clamp((y + 0.5) / S - 0.5, 0, gh - 1);
+    const x0 = fx | 0, y0 = fy | 0, x1 = Math.min(x0 + 1, gw - 1), y1 = Math.min(y0 + 1, gh - 1), ax = fx - x0, ay = fy - y0;
+    const i00 = y0 * gw + x0, i10 = y0 * gw + x1, i01 = y1 * gw + x0, i11 = y1 * gw + x1;
+    for (let c = 0; c < 3; c++) {
+      const P = c === 0 ? PR : c === 1 ? PG : PB;
+      const top = P[i00] + (P[i10] - P[i00]) * ax, bot = P[i01] + (P[i11] - P[i01]) * ax;
+      out[c] = Math.max(20, top + (bot - top) * ay);
+    }
+  };
+  return { at };
 }
 
+const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+// Looks: "original" (as photographed), "magic" (color, clean white paper, black text,
+// vivid color print), "gray" (same, in grays), "bw" (crisp black on white).
 function applyFilter(img, mode) {
   if (mode === "original") return img;
   const { width: w, height: h, data: d } = img, n = w * h;
-  const gray = new Float32Array(n);
-  for (let i = 0, j = 0; i < n; i++, j += 4) gray[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
-  const { small, sw, sh, f } = paperBackground(gray, w, h);
-  const out = new ImageData(w, h), od = out.data;
-  for (let y = 0; y < h; y++) {
-    const gy = clamp((y + 0.5) / f - 0.5, 0, sh - 1), y0 = gy | 0, y1 = Math.min(y0 + 1, sh - 1), fy = gy - y0;
-    for (let x = 0; x < w; x++) {
-      const gx = clamp((x + 0.5) / f - 0.5, 0, sw - 1), x0 = gx | 0, x1 = Math.min(x0 + 1, sw - 1), fx = gx - x0;
-      const top = small[y0 * sw + x0] + (small[y0 * sw + x1] - small[y0 * sw + x0]) * fx;
-      const bot = small[y1 * sw + x0] + (small[y1 * sw + x1] - small[y1 * sw + x0]) * fx;
-      const bg = Math.max(24, top + (bot - top) * fy);
-      const i = y * w + x, j = i * 4;
-      const norm = gray[i] / bg; // ~1 on paper, lower on ink
-      if (mode === "magic") {
-        const s = 255 / (bg * 0.92);
-        for (let k = 0; k < 3; k++) od[j + k] = (d[j + k] * s - 40) * 1.2; // flatten light, whiten paper, add contrast
-      } else if (mode === "gray") {
-        let t = clamp((norm - 0.35) / 0.55, 0, 1);
-        t = t * t * (3 - 2 * t);
-        od[j] = od[j + 1] = od[j + 2] = 255 * t;
-      } else { // bw
-        od[j] = od[j + 1] = od[j + 2] = norm < 0.78 ? 0 : 255;
+  const pm = paperModel(img), bg = [0, 0, 0];
+  // 1) Brightness relative to the paper (1 = paper, lower = ink), kept as 16-bit.
+  const K = 16000, Ln = new Uint16Array(n);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    pm.at(x, y, bg);
+    const j = i * 4;
+    const v = 0.299 * d[j] / bg[0] + 0.587 * d[j + 1] / bg[1] + 0.114 * d[j + 2] / bg[2];
+    Ln[i] = Math.min(65535, v * K);
+  }
+  // 2) Sharpen it a little (unsharp mask) so text edges look crisp.
+  const blur = Ln.slice(), tmp = new Uint16Array(n);
+  const passes = w * h > 4e6 ? 2 : 1;
+  for (let p = 0; p < passes; p++) {
+    for (let y = 0; y < h; y++) { const r = y * w; for (let x = 0; x < w; x++) tmp[r + x] = (blur[r + Math.max(0, x - 1)] + 2 * blur[r + x] + blur[r + Math.min(w - 1, x + 1)]) >> 2; }
+    for (let y = 0; y < h; y++) { const r0 = Math.max(0, y - 1) * w, r1 = y * w, r2 = Math.min(h - 1, y + 1) * w; for (let x = 0; x < w; x++) blur[r1 + x] = (tmp[r0 + x] + 2 * tmp[r1 + x] + tmp[r2 + x]) >> 2; }
+  }
+  const amount = 0.7;
+  // 3) Tone curves. Neutral ink (text, lines) goes firmly to black on white paper;
+  //    colored print (stamps, logos, bands) keeps its color, a bit richer.
+  const ink = (v) => Math.pow(clamp((v - 0.25) / 0.67, 0, 1), 1.6);
+  const soft = (v) => Math.pow(clamp((v - 0.08) / 0.85, 0, 1), 1.2);
+  const out = new ImageData(w, h), o = out.data;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const j = i * 4, ln = Ln[i] / K, sharp = amount * (ln - blur[i] / K), ls = ln + sharp;
+    pm.at(x, y, bg);
+    const rn = d[j] / bg[0], gn = d[j + 1] / bg[1], bn = d[j + 2] / bg[2];
+    const color = smooth01((Math.max(rn, gn, bn) - Math.min(rn, gn, bn) - 0.07) / 0.09); // 0 = neutral ink, 1 = colored
+    if (mode === "bw") {
+      // colored ink (stamps, signatures) counts as ink even when pale; light color
+      // areas (highlighter, tinted boxes) stay white so their text remains readable
+      const inkish = color * clamp((1 - ls) / 0.4, 0, 1);
+      o[j] = o[j + 1] = o[j + 2] = 255 * smooth01((ls - 0.2 * inkish - 0.6) / 0.16);
+    } else {
+      const vi = ink(ls);
+      if (mode === "gray") {
+        o[j] = o[j + 1] = o[j + 2] = 255 * (vi + (soft(ls) - vi) * color);
+      } else if (color === 0) {
+        o[j] = o[j + 1] = o[j + 2] = 255 * vi;
+      } else {
+        let r = soft(rn + sharp), g = soft(gn + sharp), b = soft(bn + sharp);
+        const L = 0.299 * r + 0.587 * g + 0.114 * b, s = 1.15;
+        r = L + (r - L) * s; g = L + (g - L) * s; b = L + (b - L) * s;
+        o[j] = 255 * (vi + (r - vi) * color); o[j + 1] = 255 * (vi + (g - vi) * color); o[j + 2] = 255 * (vi + (b - vi) * color);
       }
-      od[j + 3] = 255;
     }
+    o[j + 3] = 255;
   }
   return out;
 }
@@ -1334,16 +1555,15 @@ async function doScan() {
   if (!isConvex(q)) { toast("The corners cross over. Drag them onto the 4 page corners."); return; }
   if (q.some((p, i) => p !== state.corners[i] && dist(p, state.corners[i]) > 0)) state.folds = null; // corners were swapped around
   state.corners = q;
+  const page = state.page;
+  Object.assign(page, { corners: copyPts(q), folds: copyFolds(state.folds), ratio: state.ratio });
   busy(true);
   await nextFrame();
   try {
-    state.base = warp(outputLayout(q, state.folds));
-    state.full = {}; state.small = {};
-    state.rotation = 0;
-    state.currentAdded = false;
+    straighten();
     renderPreview();
     scheduleExport(0);
-    showScreen("result");
+    showResult();
   } catch (e) {
     console.error(e);
     toast("Something went wrong while straightening.");
@@ -1352,6 +1572,24 @@ async function doScan() {
   }
 }
 $("#doScan").onclick = doScan;
+
+function showResult() {
+  const n = state.doc.length, i = state.doc.indexOf(state.page);
+  $("#resTitle").textContent = n > 1 ? `Page ${i + 1} of ${n}` : "Your scan";
+  $("#applyAllRow").hidden = n < 2;
+  syncLookControls();
+  showScreen("result");
+  refreshSaveButtons();
+}
+// Puts the look chips and sliders in line with the page being edited.
+function syncLookControls() {
+  for (const c of $("#filterChips").children) c.setAttribute("aria-pressed", c.dataset.filter === state.filter);
+  for (const input of document.querySelectorAll("[data-adj]")) {
+    const v = state.adj[input.dataset.adj];
+    input.value = v; input.nextElementSibling.textContent = v > 0 ? "+" + v : String(v);
+  }
+  updateSliderState();
+}
 
 function getFiltered(f) {
   if (!state.full[f]) state.full = { [f]: applyFilter(state.base, f) }; // keep only one full-size copy in memory
@@ -1388,40 +1626,105 @@ function renderPreview() {
   drawRotated(adjustImage(getSmall(state.filter), state.adj), $("#preview"));
 }
 
-// Build the full-size JPEG in the background so saving can share it instantly
-// (iPhone only allows the share sheet right after a tap).
-let exportTimer = 0, exportSeq = 0;
-function setSaveEnabled(on) { for (const id of ["#save", "#savePdf", "#addPage"]) $(id).disabled = !on; }
+// The page being edited, finished: full-size JPEG (for saving) and a thumbnail.
+async function renderOutput() {
+  const full = drawRotated(adjustImage(getFiltered(state.filter), state.adj), document.createElement("canvas"));
+  const small = drawRotated(adjustImage(getSmall(state.filter), state.adj), document.createElement("canvas"));
+  const k = Math.min(1, 360 / Math.max(small.width, small.height));
+  const t = document.createElement("canvas");
+  t.width = Math.max(1, Math.round(small.width * k)); t.height = Math.max(1, Math.round(small.height * k));
+  const tx = t.getContext("2d"); tx.imageSmoothingQuality = "high"; tx.drawImage(small, 0, 0, t.width, t.height);
+  const toBlob = (c, q) => new Promise((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error("encode failed"))), "image/jpeg", q));
+  const [blob, thumb] = await Promise.all([toBlob(full, 0.92), toBlob(t, 0.8)]);
+  return { jpeg: { bytes: new Uint8Array(await blob.arrayBuffer()), w: full.width, h: full.height }, thumb: URL.createObjectURL(thumb) };
+}
+function setPageOutput(page, out) {
+  if (page.thumb) URL.revokeObjectURL(page.thumb);
+  page.jpeg = out.jpeg; page.thumb = out.thumb;
+}
+
+// After each change the full-size JPEG is rebuilt in the background, so saving can
+// share it straight away (iPhone only allows the share sheet right after a tap).
+let exportTimer = 0, exportSeq = 0, exportRun = null;
 function scheduleExport(delay) {
-  state.blob = null; state.jpeg = null; setSaveEnabled(false);
+  const page = state.page;
+  if (!page) return;
+  page.stale = true;
+  refreshSaveButtons();
   clearTimeout(exportTimer);
   const seq = ++exportSeq;
-  exportTimer = setTimeout(async () => {
-    try {
-      const cv = drawRotated(adjustImage(getFiltered(state.filter), state.adj), document.createElement("canvas"));
-      const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92));
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      if (seq !== exportSeq) return; // a newer change is on its way
-      state.blob = blob; state.jpeg = { bytes, w: cv.width, h: cv.height };
-      setSaveEnabled(true);
-    } catch (e) {
-      console.error(e);
-      if (seq === exportSeq) toast("Couldn't prepare the image.");
-    }
-  }, delay);
+  exportTimer = setTimeout(() => { exportTimer = 0; exportRun = runExport(page, seq); }, delay);
+}
+async function runExport(page, seq) {
+  try {
+    if (state.page !== page) return;
+    const out = await renderOutput();
+    if (seq !== exportSeq) { URL.revokeObjectURL(out.thumb); return; } // a newer change is on its way
+    setPageOutput(page, out);
+    page.stale = false;
+  } catch (e) {
+    console.error(e);
+    toast("Couldn't prepare the image.");
+  } finally {
+    refreshSaveButtons();
+    if (!$("#pages").hidden) renderGrid();
+  }
+}
+// Finishes any pending rebuild now (before another page is opened).
+async function flushExport() {
+  if (exportTimer) { clearTimeout(exportTimer); exportTimer = 0; exportRun = runExport(state.page, exportSeq); }
+  if (exportRun) { const r = exportRun; await r; if (exportRun === r) exportRun = null; }
+}
+function refreshSaveButtons() {
+  const p = state.page, n = state.doc.length;
+  const ready = n > 0 && state.doc.every((d) => d.jpeg && !d.stale);
+  $("#save").disabled = !(p && p.jpeg && !p.stale);
+  for (const id of ["#savePdf", "#docPdf", "#docPhotos"]) $(id).disabled = !ready;
+  $("#pdfBadge").textContent = n > 1 ? String(n) : "";
 }
 async function heavy(fn) { busy(true); await nextFrame(); try { fn(); } finally { busy(false); } }
 
 $("#filterChips").addEventListener("click", (e) => {
   const b = e.target.closest("[data-filter]"); if (!b || b.dataset.filter === state.filter) return;
-  state.filter = b.dataset.filter;
+  state.filter = state.page.filter = b.dataset.filter;
+  rememberLook(state.filter); // new pages start with the look you used last
   for (const c of $("#filterChips").children) c.setAttribute("aria-pressed", c === b);
-  setSaveEnabled(false);
   updateSliderState();
   heavy(() => { renderPreview(); scheduleExport(0); });
 });
-$("#rotate").onclick = () => { state.rotation++; renderPreview(); scheduleExport(0); };
-$("#resBack").onclick = () => showScreen("adjust");
+$("#rotate").onclick = () => { state.page.rotation = ++state.rotation; renderPreview(); scheduleExport(0); };
+$("#resBack").onclick = () => showPages();
+$("#resCrop").onclick = () => { setHint(""); openCorners(); };
+
+// Same look (and adjustments) on every page.
+$("#applyAll").onclick = async () => {
+  const cur = state.page, look = { filter: state.filter, adj: { ...state.adj } };
+  const same = (p) => p.filter === look.filter && JSON.stringify(p.adj) === JSON.stringify(look.adj);
+  const others = state.doc.filter((p) => p !== cur && !same(p));
+  if (!others.length) { toast("All pages already have this look."); return; }
+  try {
+    for (let i = 0; i < others.length; i++) {
+      busy(true, `Updating page ${i + 1} of ${others.length}…`);
+      await nextFrame();
+      const p = others[i];
+      Object.assign(p, { filter: look.filter, adj: { ...look.adj } });
+      await loadPage(p, false);
+      straighten();
+      setPageOutput(p, await renderOutput());
+    }
+    busy(true);
+    await loadPage(cur, false);
+    straighten();
+    renderPreview();
+    toast(`This look is now on all ${state.doc.length} pages.`);
+  } catch (e) {
+    console.error(e);
+    toast("Something went wrong while updating the pages.");
+  } finally {
+    busy(false);
+    refreshSaveButtons();
+  }
+};
 
 // Tabs
 document.querySelector(".tabs").addEventListener("click", (e) => {
@@ -1429,6 +1732,7 @@ document.querySelector(".tabs").addEventListener("click", (e) => {
   for (const t of document.querySelectorAll(".tabs [data-tab]")) t.setAttribute("aria-selected", t === b);
   $("#filterChips").hidden = b.dataset.tab !== "look";
   $("#sliders").hidden = b.dataset.tab !== "tune";
+  $("#applyAllRow").hidden = b.dataset.tab !== "look" || state.doc.length < 2;
 });
 
 // Sliders: live preview while dragging, rebuild the full-size image once you pause.
@@ -1443,6 +1747,7 @@ for (const input of document.querySelectorAll("[data-adj]")) {
   const out = input.nextElementSibling;
   input.addEventListener("input", () => {
     state.adj[input.dataset.adj] = +input.value;
+    state.page.adj = { ...state.adj };
     out.textContent = input.value > 0 ? "+" + input.value : input.value;
     if (!previewQueued) { previewQueued = true; requestAnimationFrame(() => { previewQueued = false; renderPreview(); }); }
     scheduleExport(450);
@@ -1451,8 +1756,155 @@ for (const input of document.querySelectorAll("[data-adj]")) {
 }
 $("#resetAdj").onclick = () => {
   state.adj = { ...ADJ_ZERO };
-  for (const input of document.querySelectorAll("[data-adj]")) { input.value = 0; input.nextElementSibling.textContent = "0"; }
+  state.page.adj = { ...ADJ_ZERO };
+  syncLookControls();
   renderPreview(); scheduleExport(0);
+};
+
+/* ---------- 4. All pages: open, remove, reorder ---------- */
+function showPages() {
+  if (!state.doc.length) { showScreen("start"); return; }
+  renderGrid();
+  showScreen("pages");
+  refreshSaveButtons();
+}
+function renderGrid() {
+  const n = state.doc.length, grid = $("#grid");
+  $("#docTitle").textContent = n === 1 ? "1 page" : `${n} pages`;
+  $("#gridHint").textContent = n > 1
+    ? "Tap a page to edit it. Press and hold a page, then drag it to change the order."
+    : "Tap the page to edit it. Add more pages to make a multi-page PDF.";
+  grid.textContent = "";
+  state.doc.forEach((p, i) => {
+    const t = document.createElement("div");
+    t.className = "tile" + (p.stale ? " pending" : "");
+    t.dataset.id = p.id; t.tabIndex = 0;
+    t.setAttribute("role", "button"); t.setAttribute("aria-label", `Page ${i + 1}`);
+    t.innerHTML = `<img alt="" draggable="false"><span class="num">${i + 1}</span>`
+      + `<button class="del" aria-label="Remove page ${i + 1}"><svg class="i"><use href="#i-close"/></svg></button>`;
+    if (p.thumb) t.querySelector("img").src = p.thumb;
+    grid.appendChild(t);
+  });
+}
+const pageById = (id) => state.doc.find((p) => String(p.id) === String(id));
+async function openPage(page) {
+  if (state.page !== page || !state.base) {
+    busy(true);
+    try { await loadPage(page, false); straighten(); }
+    catch (e) { console.error(e); toast("Could not open this page."); return; }
+    finally { busy(false); }
+  }
+  renderPreview();
+  showResult();
+}
+function removePage(page) {
+  const i = state.doc.indexOf(page);
+  if (i < 0) return;
+  state.doc.splice(i, 1);
+  showPages();
+  toast(`Page ${i + 1} removed.`, 5000, { label: "Undo", fn: () => { state.doc.splice(i, 0, page); showPages(); } });
+}
+
+const grid = $("#grid");
+let suppressClick = false;
+grid.addEventListener("click", (e) => {
+  if (suppressClick) return;
+  const tile = e.target.closest(".tile"); if (!tile) return;
+  const page = pageById(tile.dataset.id); if (!page) return;
+  if (e.target.closest(".del")) removePage(page); else openPage(page);
+});
+grid.addEventListener("keydown", (e) => {
+  const tile = e.target.closest(".tile");
+  if (tile && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPage(pageById(tile.dataset.id)); }
+});
+grid.addEventListener("contextmenu", (e) => { if (e.target.closest(".tile")) e.preventDefault(); });
+
+// Drag to reorder. Touch: press and hold, then drag (a quick swipe still scrolls).
+// Mouse: just drag. The page follows the finger; the others make room.
+let tileDrag = null;
+grid.addEventListener("pointerdown", (e) => {
+  const tile = e.target.closest(".tile");
+  if (!tile || e.target.closest(".del") || e.button > 0 || tileDrag) return;
+  tileDrag = { tile, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse: e.pointerType === "mouse", active: false, timer: 0 };
+  if (!tileDrag.mouse) tileDrag.timer = setTimeout(startTileDrag, 300);
+});
+function startTileDrag() {
+  const d = tileDrag; if (!d || d.active) return;
+  const r = d.tile.getBoundingClientRect();
+  d.active = true;
+  d.dx = d.x - r.left; d.dy = d.y - r.top;
+  d.ghost = d.tile.cloneNode(true);
+  d.ghost.classList.add("drag-ghost");
+  Object.assign(d.ghost.style, { width: r.width + "px", height: r.height + "px", left: r.left + "px", top: r.top + "px" });
+  document.body.appendChild(d.ghost);
+  d.tile.classList.add("placeholder");
+  if (navigator.vibrate) navigator.vibrate(12);
+  d.raf = requestAnimationFrame(autoScroll);
+}
+window.addEventListener("pointermove", (e) => {
+  const d = tileDrag; if (!d || e.pointerId !== d.id) return;
+  d.x = e.clientX; d.y = e.clientY;
+  if (!d.active) {
+    const moved = Math.hypot(d.x - d.x0, d.y - d.y0);
+    if (d.mouse && moved > 6) startTileDrag();
+    else if (!d.mouse && moved > 10) { clearTimeout(d.timer); tileDrag = null; } // a scroll, not a drag
+    if (!tileDrag || !tileDrag.active) return;
+  }
+  d.ghost.style.left = d.x - d.dx + "px";
+  d.ghost.style.top = d.y - d.dy + "px";
+  reorderUnder(d);
+});
+// While dragging, stop the page from scrolling under the finger.
+grid.addEventListener("touchmove", (e) => { if (tileDrag && tileDrag.active) e.preventDefault(); }, { passive: false });
+function reorderUnder(d) {
+  const tiles = [...grid.children], from = tiles.indexOf(d.tile);
+  for (const [to, t] of tiles.entries()) {
+    if (t === d.tile) continue;
+    const r = t.getBoundingClientRect();
+    if (d.x < r.left || d.x > r.right || d.y < r.top || d.y > r.bottom) continue;
+    if (to > from) t.after(d.tile); else t.before(d.tile);
+    break;
+  }
+}
+function autoScroll() {
+  const d = tileDrag; if (!d || !d.active) return;
+  const box = $("#pages main"), r = box.getBoundingClientRect(), edge = 70;
+  const v = d.y < r.top + edge ? -(r.top + edge - d.y) / 4 : d.y > r.bottom - edge ? (d.y - (r.bottom - edge)) / 4 : 0;
+  if (v) { box.scrollTop += clamp(v, -18, 18); reorderUnder(d); }
+  d.raf = requestAnimationFrame(autoScroll);
+}
+function endTileDrag(e) {
+  const d = tileDrag; if (!d || e.pointerId !== d.id) return;
+  clearTimeout(d.timer);
+  tileDrag = null;
+  if (!d.active) return;
+  cancelAnimationFrame(d.raf);
+  d.ghost.remove();
+  d.tile.classList.remove("placeholder");
+  const order = [...grid.children].map((t) => pageById(t.dataset.id));
+  const moved = order.some((p, i) => p !== state.doc[i]);
+  state.doc = order;
+  renderGrid();
+  if (moved) toast("Order updated.", 1500);
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); // not a tap
+}
+window.addEventListener("pointerup", endTileDrag);
+window.addEventListener("pointercancel", endTileDrag);
+
+// Adding pages: camera or gallery.
+const openAddSheet = () => { $("#addSheet").hidden = false; };
+$("#addPage").onclick = openAddSheet;
+$("#docAdd").onclick = openAddSheet;
+$("#addCancel").onclick = () => { $("#addSheet").hidden = true; };
+$("#addSheet").addEventListener("click", (e) => { if (e.target.id === "addSheet") $("#addSheet").hidden = true; });
+
+$("#docNew").onclick = () => {
+  const n = state.doc.length;
+  if (!confirm(`Start a new scan? The ${n === 1 ? "page" : `${n} pages`} here will be removed.`)) return;
+  for (const p of state.doc) if (p.thumb) URL.revokeObjectURL(p.thumb);
+  state.doc = []; state.page = null;
+  Object.assign(state, { src: null, srcData: null, view: null, base: null, full: {}, small: {} });
+  showScreen("start");
 };
 
 /* ---------- Saving ---------- */
@@ -1469,21 +1921,29 @@ function download(blob, name) {
 const isTouch = matchMedia("(pointer: coarse)").matches;
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-// On phones the share sheet is how a file reaches Photos / Files. Returns false if cancelled.
-async function shareOrDownload(blob, name, type) {
-  const file = new File([blob], name, { type });
-  if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return true; }
+// On phones the share sheet is how files reach Photos / Files. Returns false if cancelled.
+async function shareFiles(files) {
+  if (isTouch && navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); return true; }
     catch (e) { if (e.name === "AbortError") return false; }
   }
-  download(blob, name);
-  toast(isTouch ? "Saved to Downloads" : "Downloaded " + name);
+  for (let i = 0; i < files.length; i++) {
+    download(files[i], files[i].name);
+    if (i < files.length - 1) await new Promise((r) => setTimeout(r, 400));
+  }
+  const what = files.length > 1 ? `${files.length} files` : files[0].name;
+  toast(isTouch ? `Saved ${what} to Downloads` : `Downloaded ${what}`);
   return true;
 }
+const jpegFile = (page, name) => new File([page.jpeg.bytes], name, { type: "image/jpeg" });
 
-$("#save").onclick = async () => {
-  if (!state.blob) return;
-  await shareOrDownload(state.blob, `scan-${stamp()}.jpg`, "image/jpeg");
+$("#save").onclick = () => {
+  const p = state.page;
+  if (p && p.jpeg && !p.stale) shareFiles([jpegFile(p, `scan-${stamp()}.jpg`)]);
+};
+$("#docPhotos").onclick = () => {
+  const s = stamp(), n = state.doc.length;
+  shareFiles(state.doc.map((p, i) => jpegFile(p, n > 1 ? `scan-${s}-${String(i + 1).padStart(2, "0")}.jpg` : `scan-${s}.jpg`)));
 };
 
 // Minimal PDF writer: one JPEG per page, embedded as-is (no re-compression).
@@ -1526,36 +1986,17 @@ function buildPdf(pages) {
   push(`trailer\n<< /Size ${total + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts, { type: "application/pdf" });
 }
-async function exportPdf(pages) {
-  if (!pages.length) return;
-  const ok = await shareOrDownload(buildPdf(pages), `scan-${stamp()}.pdf`, "application/pdf");
-  if (ok) { state.pages = []; state.currentAdded = false; updatePagesUI(); }
+function savePdf() {
+  if (!state.doc.length || state.doc.some((p) => !p.jpeg || p.stale)) return;
+  const pdf = buildPdf(state.doc.map((p) => p.jpeg));
+  shareFiles([new File([pdf], `scan-${stamp()}.pdf`, { type: "application/pdf" })]);
 }
-$("#savePdf").onclick = () => {
-  if (!state.jpeg) return;
-  exportPdf(state.currentAdded ? state.pages.slice() : state.pages.concat([state.jpeg]));
-};
-$("#addPage").onclick = () => {
-  if (!state.jpeg) return;
-  if (!state.currentAdded) { state.pages.push(state.jpeg); state.currentAdded = true; }
-  toast(`Page ${state.pages.length} added. Scan the next one.`);
-  showScreen("start");
-};
-$("#startPdf").onclick = () => exportPdf(state.pages.slice());
-$("#discardPages").onclick = () => { state.pages = []; state.currentAdded = false; updatePagesUI(); };
-function updatePagesUI() {
-  const n = state.pages.length;
-  $("#pagesCard").hidden = !n;
-  $("#startSteps").hidden = !!n;
-  $("#pagesCount").textContent = n === 1 ? "1 page" : `${n} pages`;
-  $("#startTitle").textContent = n ? `Scan page ${n + 1}` : "Pocket Scanner";
-  // On the result screen the PDF holds the collected pages plus the current one.
-  $("#pdfBadge").textContent = n ? String(n + (state.currentAdded ? 0 : 1)) : "";
-}
+$("#savePdf").onclick = savePdf;
+$("#docPdf").onclick = savePdf;
 
 $("#saveNote").textContent = isIOS ? "Photo: tap “Save Image” in the share sheet. PDF: tap “Save to Files”." : "";
-updatePagesUI();
 updateSliderState();
+refreshSaveButtons();
 </script>
 </body>
 </html>
