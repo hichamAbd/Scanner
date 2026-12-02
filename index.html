@@ -79,8 +79,8 @@
   #loupe[hidden] { display: none; }
   #loupe.right { left: auto; right: 12px; }
   .hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
-    background: rgba(0,0,0,.65); color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 999px;
-    pointer-events: none; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+    background: rgba(0,0,0,.65); color: #fff; font-size: 13px; line-height: 1.35; padding: 6px 12px; border-radius: 14px;
+    pointer-events: none; width: max-content; max-width: calc(100% - 24px); text-align: center; text-wrap: balance; }
   .hint[hidden] { display: none; }
   .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 12px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
@@ -114,7 +114,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   #toast { position: fixed; left: 50%; top: calc(64px + var(--safe-t)); transform: translateX(-50%) translateY(-12px);
     background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600;
-    opacity: 0; transition: .2s; pointer-events: none; z-index: 31; max-width: calc(100% - 32px); text-align: center;
+    opacity: 0; transition: .2s; pointer-events: none; z-index: 31; width: max-content; max-width: calc(100% - 32px); text-align: center;
     display: flex; align-items: center; gap: 12px; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #toast.show.actionable { pointer-events: auto; }
@@ -134,6 +134,9 @@
   .tile .del { position: absolute; top: 2px; right: 2px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%;
     background: rgba(0,0,0,.55); }
   .tile .del svg { width: 16px; height: 16px; }
+  .tile .rot { position: absolute; bottom: 2px; right: 2px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%;
+    background: rgba(0,0,0,.55); }
+  .tile .rot svg { width: 18px; height: 18px; }
   .tile.placeholder { opacity: .25; }
   .tile.pending img { opacity: .5; }
   .drag-ghost { position: fixed; z-index: 25; pointer-events: none; margin: 0; transform: scale(1.06);
@@ -143,6 +146,9 @@
   .apply-all[hidden] { display: none; }
   .apply-all button { min-height: 34px; font-size: 14px; color: var(--accent); }
   #resTitle { overflow: hidden; text-overflow: ellipsis; }
+  /* When a header's title doesn't fit (longer words, narrow phone), its buttons put the
+     label under the icon to make room. */
+  header.compact button.ghost { flex-direction: column; gap: 2px; padding: 4px 6px; font-size: 12px; line-height: 1.1; min-height: 44px; }
 
   /* Add sheet */
   .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
@@ -177,16 +183,16 @@
     <img class="hero" src="icon.svg" alt="">
     <div>
       <h2 id="startTitle">Pocket Scanner</h2>
-      <p class="lead">Snap a document, or pick several photos at once. Page edges are found automatically; put the pages in order and save a clean scan or PDF.</p>
+      <p class="lead" data-i18n="startLead">Snap a document, or pick several photos at once. Page edges are found automatically; put the pages in order and save a clean scan or PDF.</p>
     </div>
     <div class="actions">
-      <label class="btn primary" for="cameraInput"><svg class="i"><use href="#i-camera"/></svg>Take a photo</label>
-      <label class="btn" for="libraryInput"><svg class="i"><use href="#i-image"/></svg>Choose from gallery</label>
+      <label class="btn primary" for="cameraInput"><svg class="i"><use href="#i-camera"/></svg><span data-i18n="takePhoto">Take a photo</span></label>
+      <label class="btn" for="libraryInput"><svg class="i"><use href="#i-image"/></svg><span data-i18n="fromGallery">Choose from gallery</span></label>
     </div>
     <ol>
-      <li>Lay the page on a contrasting surface.</li>
-      <li>Check the corners (drag a circle to fix one).</li>
-      <li>Pick a look, put the pages in order, then save as photos or a PDF.</li>
+      <li data-i18n="step1">Lay the page on a contrasting surface.</li>
+      <li data-i18n="step2">Check the corners (drag a circle to fix one).</li>
+      <li data-i18n="step3">Pick a look, put the pages in order, then save as photos or a PDF.</li>
     </ol>
   </main>
 </section>
@@ -194,103 +200,237 @@
 <!-- 2. Corner editor -->
 <section class="screen" id="adjust" hidden>
   <header>
-    <button class="ghost" id="adjBack" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
-    <h1>Corners</h1>
-    <button class="ghost" id="adjAuto"><svg class="i"><use href="#i-magic"/></svg>Auto</button>
-    <button class="ghost" id="adjReset"><svg class="i"><use href="#i-reset"/></svg>Reset</button>
+    <button class="ghost" id="adjBack" aria-label="Back" data-i18n-aria="back"><svg class="i"><use href="#i-back"/></svg></button>
+    <h1 data-i18n="corners">Corners</h1>
+    <button class="ghost" id="adjAuto"><svg class="i"><use href="#i-magic"/></svg><span data-i18n="auto">Auto</span></button>
+    <button class="ghost" id="adjReset"><svg class="i"><use href="#i-reset"/></svg><span data-i18n="reset">Reset</span></button>
   </header>
   <main>
     <div id="stage">
       <canvas id="editCanvas"></canvas>
       <canvas id="loupe" hidden></canvas>
-      <div class="hint" id="adjHint">Drag the circles onto the page corners</div>
+      <div class="hint" id="adjHint" data-i18n="dragCircles">Drag the circles onto the page corners</div>
     </div>
   </main>
-  <div class="chips" id="ratioChips" role="group" aria-label="Page shape" style="padding-top:12px;background:var(--panel)">
-    <button class="chip" data-ratio="auto" aria-pressed="true">Auto shape</button>
+  <div class="chips" id="ratioChips" role="group" aria-label="Page shape" data-i18n-aria="pageShape" style="padding-top:12px;background:var(--panel)">
+    <button class="chip" data-ratio="auto" aria-pressed="true" data-i18n="autoShape">Auto shape</button>
     <button class="chip" data-ratio="a4" aria-pressed="false">A4</button>
-    <button class="chip" data-ratio="letter" aria-pressed="false">US Letter</button>
-    <button class="chip" data-ratio="card" aria-pressed="false">ID / card</button>
-    <button class="chip" data-ratio="square" aria-pressed="false">Square</button>
+    <button class="chip" data-ratio="letter" aria-pressed="false" data-i18n="usLetter">US Letter</button>
+    <button class="chip" data-ratio="card" aria-pressed="false" data-i18n="idCard">ID / card</button>
+    <button class="chip" data-ratio="square" aria-pressed="false" data-i18n="square">Square</button>
   </div>
   <footer style="padding-top:0">
-    <button id="adjRotate" aria-label="Rotate 90 degrees"><svg class="i"><use href="#i-rotate"/></svg>Rotate</button>
-    <button class="primary" id="doScan"><svg class="i"><use href="#i-check"/></svg>Straighten</button>
+    <button id="adjRotate" aria-label="Rotate 90 degrees" data-i18n-aria="rotate90"><svg class="i"><use href="#i-rotate"/></svg><span data-i18n="rotate">Rotate</span></button>
+    <button class="primary" id="doScan"><svg class="i"><use href="#i-check"/></svg><span data-i18n="straighten">Straighten</span></button>
   </footer>
 </section>
 
 <!-- 3. Result -->
 <section class="screen" id="result" hidden>
   <header>
-    <button class="ghost" id="resBack" aria-label="All pages"><svg class="i"><use href="#i-back"/></svg></button>
-    <h1 id="resTitle">Your scan</h1>
-    <button class="ghost" id="resCrop"><svg class="i"><use href="#i-crop"/></svg>Crop</button>
-    <button class="ghost" id="rotate"><svg class="i"><use href="#i-rotate"/></svg>Rotate</button>
+    <button class="ghost" id="resBack" aria-label="All pages" data-i18n-aria="allPages"><svg class="i"><use href="#i-back"/></svg></button>
+    <h1 id="resTitle" data-i18n="yourScan">Your scan</h1>
+    <button class="ghost" id="resCrop"><svg class="i"><use href="#i-crop"/></svg><span data-i18n="crop">Crop</span></button>
+    <button class="ghost" id="rotate"><svg class="i"><use href="#i-rotate"/></svg><span data-i18n="rotate">Rotate</span></button>
   </header>
   <main><canvas id="preview"></canvas></main>
   <div class="tools">
     <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="look">Look</button>
-      <button role="tab" aria-selected="false" data-tab="tune">Adjust</button>
+      <button role="tab" aria-selected="true" data-tab="look" data-i18n="lookTab">Look</button>
+      <button role="tab" aria-selected="false" data-tab="tune" data-i18n="adjustTab">Adjust</button>
     </div>
-    <div class="chips" id="filterChips" role="group" aria-label="Look">
-      <button class="chip" data-filter="original" aria-pressed="false">Original</button>
-      <button class="chip" data-filter="magic" aria-pressed="true">Magic color</button>
-      <button class="chip" data-filter="gray" aria-pressed="false">Grayscale</button>
-      <button class="chip" data-filter="bw" aria-pressed="false">Black &amp; white</button>
+    <div class="chips" id="filterChips" role="group" aria-label="Look" data-i18n-aria="lookTab">
+      <button class="chip" data-filter="original" aria-pressed="false" data-i18n="original">Original</button>
+      <button class="chip" data-filter="magic" aria-pressed="true" data-i18n="magic">Magic color</button>
+      <button class="chip" data-filter="gray" aria-pressed="false" data-i18n="gray">Grayscale</button>
+      <button class="chip" data-filter="bw" aria-pressed="false" data-i18n="bw">Black &amp; white</button>
     </div>
-    <div class="apply-all" id="applyAllRow" hidden><button class="ghost" id="applyAll">Use this look on all pages</button></div>
+    <div class="apply-all" id="applyAllRow" hidden><button class="ghost" id="applyAll" data-i18n="applyAll">Use this look on all pages</button></div>
     <div class="sliders" id="sliders" hidden>
-      <label class="slider"><span>Exposure</span><input type="range" min="-100" max="100" value="0" data-adj="exposure"><output>0</output></label>
-      <label class="slider"><span>Brightness</span><input type="range" min="-100" max="100" value="0" data-adj="brightness"><output>0</output></label>
-      <label class="slider"><span>Contrast</span><input type="range" min="-100" max="100" value="0" data-adj="contrast"><output>0</output></label>
-      <label class="slider" data-color><span>Saturation</span><input type="range" min="-100" max="100" value="0" data-adj="saturation"><output>0</output></label>
-      <label class="slider" data-color><span>Warmth</span><input type="range" min="-100" max="100" value="0" data-adj="warmth"><output>0</output></label>
-      <div class="slider-foot"><button class="ghost" id="resetAdj">Reset adjustments</button></div>
+      <label class="slider"><span data-i18n="exposure">Exposure</span><input type="range" min="-100" max="100" value="0" data-adj="exposure"><output>0</output></label>
+      <label class="slider"><span data-i18n="brightness">Brightness</span><input type="range" min="-100" max="100" value="0" data-adj="brightness"><output>0</output></label>
+      <label class="slider"><span data-i18n="contrast">Contrast</span><input type="range" min="-100" max="100" value="0" data-adj="contrast"><output>0</output></label>
+      <label class="slider" data-color><span data-i18n="saturation">Saturation</span><input type="range" min="-100" max="100" value="0" data-adj="saturation"><output>0</output></label>
+      <label class="slider" data-color><span data-i18n="warmth">Warmth</span><input type="range" min="-100" max="100" value="0" data-adj="warmth"><output>0</output></label>
+      <div class="slider-foot"><button class="ghost" id="resetAdj" data-i18n="resetAdj">Reset adjustments</button></div>
     </div>
   </div>
   <p class="save-note" id="saveNote"></p>
   <footer>
-    <button id="addPage" title="Scan another page"><svg class="i"><use href="#i-plus"/></svg>Page</button>
+    <button id="addPage" title="Scan another page" data-i18n-title="scanAnother"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="pageBtn">Page</span></button>
     <button id="savePdf"><svg class="i"><use href="#i-pdf"/></svg>PDF<span class="badge" id="pdfBadge"></span></button>
-    <button class="primary" id="save"><svg class="i"><use href="#i-save"/></svg>Photo</button>
+    <button class="primary" id="save"><svg class="i"><use href="#i-save"/></svg><span data-i18n="photo">Photo</span></button>
   </footer>
 </section>
 
 <!-- 4. All pages: reorder, open, remove -->
 <section class="screen" id="pages" hidden>
   <header>
-    <h1 id="docTitle">Pages</h1>
-    <button class="ghost" id="docNew"><svg class="i"><use href="#i-trash"/></svg>New scan</button>
+    <h1 id="docTitle" data-i18n="pagesTitle">Pages</h1>
+    <button class="ghost" id="docNew"><svg class="i"><use href="#i-trash"/></svg><span data-i18n="newScan">New scan</span></button>
   </header>
   <main>
     <div class="grid" id="grid"></div>
-    <p class="grid-hint" id="gridHint">Tap a page to edit it. Press and hold a page, then drag it to change the order.</p>
+    <p class="grid-hint" id="gridHint" data-i18n="gridHintMany">Tap a page to edit it. Press and hold a page, then drag it to change the order.</p>
   </main>
   <footer>
-    <button id="docAdd"><svg class="i"><use href="#i-plus"/></svg>Add</button>
-    <button id="docPhotos"><svg class="i"><use href="#i-save"/></svg>Photos</button>
+    <button id="docAdd"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="add">Add</span></button>
+    <button id="docPhotos"><svg class="i"><use href="#i-save"/></svg><span data-i18n="photos">Photos</span></button>
     <button class="primary" id="docPdf"><svg class="i"><use href="#i-pdf"/></svg>PDF</button>
   </footer>
 </section>
 
 <!-- Add pages: camera or gallery -->
 <div class="sheet" id="addSheet" hidden>
-  <div class="sheet-panel" role="dialog" aria-label="Add pages">
-    <label class="btn primary" for="cameraInput"><svg class="i"><use href="#i-camera"/></svg>Take a photo</label>
-    <label class="btn" for="libraryInput"><svg class="i"><use href="#i-image"/></svg>Choose from gallery</label>
-    <button id="addCancel">Cancel</button>
+  <div class="sheet-panel" role="dialog" aria-label="Add pages" data-i18n-aria="addPages">
+    <label class="btn primary" for="cameraInput"><svg class="i"><use href="#i-camera"/></svg><span data-i18n="takePhoto">Take a photo</span></label>
+    <label class="btn" for="libraryInput"><svg class="i"><use href="#i-image"/></svg><span data-i18n="fromGallery">Choose from gallery</span></label>
+    <button id="addCancel" data-i18n="cancel">Cancel</button>
   </div>
 </div>
 <input type="file" id="cameraInput" accept="image/*" capture="environment">
 <input type="file" id="libraryInput" accept="image/*" multiple>
 
-<div id="busy" hidden><div class="spinner" role="status" aria-label="Working"></div><p id="busyText"></p></div>
+<div id="busy" hidden><div class="spinner" role="status" aria-label="Working" data-i18n-aria="working"></div><p id="busyText"></p></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastAction" hidden></button></div>
 
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
+
+/* ---------- Language ----------
+   English or French, following the browser's preferred languages (the first one the
+   app knows wins). Text in the page is tagged with data-i18n (text), data-i18n-aria
+   (aria-label) and data-i18n-title (tooltip); messages from the code use t(). */
+const NB = " "; // French puts a non-breaking space before ? ! : ; and inside « »
+const STRINGS = {
+  en: {
+    startLead: "Snap a document, or pick several photos at once. Page edges are found automatically; put the pages in order and save a clean scan or PDF.",
+    takePhoto: "Take a photo", fromGallery: "Choose from gallery",
+    step1: "Lay the page on a contrasting surface.",
+    step2: "Check the corners (drag a circle to fix one).",
+    step3: "Pick a look, put the pages in order, then save as photos or a PDF.",
+    back: "Back", corners: "Corners", auto: "Auto", reset: "Reset",
+    dragCircles: "Drag the circles onto the page corners",
+    pageShape: "Page shape", autoShape: "Auto shape", usLetter: "US Letter", idCard: "ID / card", square: "Square",
+    rotate90: "Rotate 90 degrees", rotate: "Rotate", straighten: "Straighten",
+    allPages: "All pages", yourScan: "Your scan", crop: "Crop",
+    lookTab: "Look", adjustTab: "Adjust",
+    original: "Original", magic: "Magic color", gray: "Grayscale", bw: "Black & white",
+    applyAll: "Use this look on all pages",
+    exposure: "Exposure", brightness: "Brightness", contrast: "Contrast", saturation: "Saturation", warmth: "Warmth",
+    resetAdj: "Reset adjustments",
+    scanAnother: "Scan another page", pageBtn: "Page", photo: "Photo",
+    pagesTitle: "Pages", newScan: "New scan", add: "Add", photos: "Photos",
+    addPages: "Add pages", cancel: "Cancel", working: "Working",
+    gridHintMany: "Tap a page to edit it. Press and hold a page, then drag it to change the order.",
+    gridHintOne: "Tap the page to edit it. Add more pages to make a multi-page PDF.",
+    badFormat: "This image format can't be opened here.",
+    openFailed: "Could not open the photo.",
+    preparing: ({ i, n }) => `Preparing page ${i} of ${n}…`,
+    failedPhotos: (n) => `${n} photo${n > 1 ? "s" : ""} couldn't be opened.`,
+    hintNotFound: "Couldn't find the page. Drag the circles onto its corners.",
+    hintFound: "Page found. Drag a circle to fine-tune.",
+    hintFolds: (n) => `Page and ${n > 1 ? "folds" : "fold"} found. Drag a circle to fine-tune.`,
+    noEdges: "Couldn't find the page edges in this photo. Place the corners by hand.",
+    cornersCross: "The corners cross over. Drag them onto the 4 page corners.",
+    straightenFailed: "Something went wrong while straightening.",
+    pageOf: ({ i, n }) => `Page ${i} of ${n}`,
+    prepareFailed: "Couldn't prepare the image.",
+    sameLook: "All pages already have this look.",
+    updating: ({ i, n }) => `Updating page ${i} of ${n}…`,
+    lookApplied: (n) => `This look is now on all ${n} pages.`,
+    updateFailed: "Something went wrong while updating the pages.",
+    pagesCount: (n) => (n === 1 ? "1 page" : `${n} pages`),
+    pageN: (i) => `Page ${i}`,
+    removePageN: (i) => `Remove page ${i}`,
+    rotatePageN: (i) => `Rotate page ${i}`,
+    pageOpenFailed: "Could not open this page.",
+    pageRemoved: (i) => `Page ${i} removed.`,
+    undo: "Undo",
+    orderUpdated: "Order updated.",
+    rotating: "Rotating…",
+    rotateFailed: "Could not rotate this page.",
+    confirmNew: (n) => `Start a new scan? The ${n === 1 ? "page" : `${n} pages`} here will be removed.`,
+    saved: ({ n, name, touch }) => {
+      const what = n > 1 ? `${n} files` : name;
+      return touch ? `Saved ${what} to Downloads` : `Downloaded ${what}`;
+    },
+    saveNoteIOS: "Photo: tap “Save Image” in the share sheet. PDF: tap “Save to Files”.",
+  },
+  fr: {
+    startLead: `Photographiez un document, ou choisissez plusieurs photos d'un coup. Les bords des pages sont détectés automatiquement${NB}; mettez les pages dans l'ordre et enregistrez un scan net ou un PDF.`,
+    takePhoto: "Prendre une photo", fromGallery: "Choisir dans la galerie",
+    step1: "Posez la page sur une surface contrastée.",
+    step2: "Vérifiez les coins (faites glisser un cercle pour en corriger un).",
+    step3: "Choisissez un filtre, mettez les pages dans l'ordre, puis enregistrez-les en photos ou en PDF.",
+    back: "Retour", corners: "Coins", auto: "Auto", reset: "Réinitialiser",
+    dragCircles: "Placez les cercles sur les coins de la page",
+    pageShape: "Format de la page", autoShape: "Format auto", usLetter: "Lettre US", idCard: "Carte d'identité", square: "Carré",
+    rotate90: "Pivoter de 90 degrés", rotate: "Pivoter", straighten: "Redresser",
+    allPages: "Toutes les pages", yourScan: "Votre scan", crop: "Recadrer",
+    lookTab: "Filtre", adjustTab: "Réglages",
+    original: "Original", magic: "Couleur magique", gray: "Niveaux de gris", bw: "Noir et blanc",
+    applyAll: "Appliquer ce filtre à toutes les pages",
+    exposure: "Exposition", brightness: "Luminosité", contrast: "Contraste", saturation: "Saturation", warmth: "Chaleur",
+    resetAdj: "Réinitialiser les réglages",
+    scanAnother: "Numériser une autre page", pageBtn: "Page", photo: "Photo",
+    pagesTitle: "Pages", newScan: "Nouveau scan", add: "Ajouter", photos: "Photos",
+    addPages: "Ajouter des pages", cancel: "Annuler", working: "Traitement en cours",
+    gridHintMany: "Touchez une page pour la modifier. Maintenez une page appuyée, puis faites-la glisser pour changer l'ordre.",
+    gridHintOne: "Touchez la page pour la modifier. Ajoutez d'autres pages pour créer un PDF de plusieurs pages.",
+    badFormat: "Ce format d'image ne peut pas être ouvert ici.",
+    openFailed: "Impossible d'ouvrir la photo.",
+    preparing: ({ i, n }) => `Préparation de la page ${i} sur ${n}…`,
+    failedPhotos: (n) => (n > 1 ? `${n} photos n'ont pas pu être ouvertes.` : "1 photo n'a pas pu être ouverte."),
+    hintNotFound: "Page introuvable. Placez les cercles sur ses coins.",
+    hintFound: "Page trouvée. Faites glisser un cercle pour ajuster.",
+    hintFolds: (n) => `Page et ${n > 1 ? "plis" : "pli"} trouvés. Faites glisser un cercle pour ajuster.`,
+    noEdges: "Les bords de la page sont introuvables sur cette photo. Placez les coins à la main.",
+    cornersCross: "Les coins se croisent. Placez-les sur les 4 coins de la page.",
+    straightenFailed: "Un problème est survenu pendant le redressement.",
+    pageOf: ({ i, n }) => `Page ${i} sur ${n}`,
+    prepareFailed: "Impossible de préparer l'image.",
+    sameLook: "Toutes les pages ont déjà ce filtre.",
+    updating: ({ i, n }) => `Mise à jour de la page ${i} sur ${n}…`,
+    lookApplied: (n) => `Ce filtre est maintenant appliqué aux ${n} pages.`,
+    updateFailed: "Un problème est survenu pendant la mise à jour des pages.",
+    pagesCount: (n) => (n === 1 ? "1 page" : `${n} pages`),
+    pageN: (i) => `Page ${i}`,
+    removePageN: (i) => `Supprimer la page ${i}`,
+    rotatePageN: (i) => `Pivoter la page ${i}`,
+    pageOpenFailed: "Impossible d'ouvrir cette page.",
+    pageRemoved: (i) => `Page ${i} supprimée.`,
+    undo: "Annuler",
+    orderUpdated: "Ordre mis à jour.",
+    rotating: "Rotation…",
+    rotateFailed: "Impossible de faire pivoter cette page.",
+    confirmNew: (n) => (n === 1
+      ? `Commencer un nouveau scan${NB}? La page actuelle sera supprimée.`
+      : `Commencer un nouveau scan${NB}? Les ${n} pages actuelles seront supprimées.`),
+    saved: ({ n, name, touch }) => {
+      const what = n > 1 ? `${n} fichiers` : name, s = n > 1 ? "s" : "";
+      return touch ? `${what} enregistré${s} dans Téléchargements` : `${what} téléchargé${s}`;
+    },
+    saveNoteIOS: `Photo${NB}: touchez «${NB}Enregistrer l'image${NB}» dans le menu de partage. PDF${NB}: touchez «${NB}Enregistrer dans Fichiers${NB}».`,
+  },
+};
+const LANG = (() => {
+  const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);
+  for (const l of prefs) { const code = String(l).toLowerCase().slice(0, 2); if (STRINGS[code]) return code; }
+  return "en";
+})();
+function t(key, arg) {
+  const s = STRINGS[LANG][key] ?? STRINGS.en[key];
+  return typeof s === "function" ? s(arg) : s;
+}
+function applyLanguage() {
+  document.documentElement.lang = LANG;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria));
+  for (const el of document.querySelectorAll("[data-i18n-title]")) el.title = t(el.dataset.i18nTitle);
+}
+applyLanguage();
 
 const MAX_SRC = 4000;     // longest side kept from the photo
 const MAX_OUT = 3500;     // longest side of the saved scan
@@ -320,8 +460,18 @@ const state = {
 /* ---------- Helpers ---------- */
 function showScreen(id) {
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
+  fitHeaders();
   if (id === "adjust") requestAnimationFrame(layoutEditor);
 }
+// Switch a header to its compact layout only if its title would otherwise be cut off.
+function fitHeaders() {
+  for (const h of document.querySelectorAll(".screen:not([hidden]) header")) {
+    const title = h.querySelector("h1");
+    h.classList.remove("compact");
+    if (title && title.scrollWidth > title.clientWidth + 1) h.classList.add("compact");
+  }
+}
+window.addEventListener("resize", fitHeaders);
 let toastTimer;
 // Short message at the top; `action` ({ label, fn }) adds a button such as Undo.
 function toast(msg, ms = 2600, action) {
@@ -365,7 +515,7 @@ async function decodePhoto(file) {
     const img = await new Promise((res, rej) => {
       const i = new Image();
       i.onload = () => res(i);
-      i.onerror = () => rej(new Error("This image format can't be opened here."));
+      i.onerror = () => rej(new Error(t("badFormat")));
       i.src = url;
     });
     // Browsers apply the photo's EXIF rotation when drawing it.
@@ -427,7 +577,7 @@ async function addPhotos(files) {
       setHint(autoHint());
       openCorners();
     } catch (e) {
-      toast(e.message || "Could not open the photo.");
+      toast(e.message || t("openFailed"));
     } finally {
       busy(false);
     }
@@ -435,7 +585,7 @@ async function addPhotos(files) {
   }
   let failed = 0;
   for (let i = 0; i < files.length; i++) {
-    busy(true, `Preparing page ${i + 1} of ${files.length}…`);
+    busy(true, t("preparing", { i: i + 1, n: files.length }));
     await nextFrame();
     const page = newPage(files[i]);
     try {
@@ -449,7 +599,7 @@ async function addPhotos(files) {
   }
   busy(false);
   showPages();
-  if (failed) toast(`${failed} photo${failed > 1 ? "s" : ""} couldn't be opened.`);
+  if (failed) toast(t("failedPhotos", failed));
 }
 for (const id of ["#cameraInput", "#libraryInput"]) {
   $(id).addEventListener("change", (e) => {
@@ -465,9 +615,9 @@ function defaultCorners(w, h) {
 }
 function autoHint() {
   const a = state.auto;
-  if (!a) return "Couldn't find the page. Drag the circles onto its corners.";
-  if (!a.folds) return "Page found. Drag a circle to fine-tune.";
-  return `Page and ${a.folds.lines.length > 1 ? "folds" : "fold"} found. Drag a circle to fine-tune.`;
+  if (!a) return t("hintNotFound");
+  if (!a.folds) return t("hintFound");
+  return t("hintFolds", a.folds.lines.length);
 }
 function applyAuto() {
   const a = state.auto;
@@ -1203,7 +1353,7 @@ $("#adjRotate").onclick = () => { state.rotation++; layoutEditor(); };
 $("#adjReset").onclick = () => { state.corners = defaultCorners(state.src.width, state.src.height); state.folds = null; setHint(""); drawEditor(); };
 $("#adjAuto").onclick = () => {
   if (state.auto) { applyAuto(); setHint(autoHint()); }
-  else toast("Couldn't find the page edges in this photo. Place the corners by hand.");
+  else toast(t("noEdges"));
   drawEditor();
 };
 // Back: a photo that was just added is dropped; otherwise corner and rotation edits are discarded.
@@ -1583,7 +1733,7 @@ function adjustImage(img, a) {
 /* ---------- 3. Result ---------- */
 async function doScan() {
   const q = orderCorners(state.corners);
-  if (!isConvex(q)) { toast("The corners cross over. Drag them onto the 4 page corners."); return; }
+  if (!isConvex(q)) { toast(t("cornersCross")); return; }
   if (q.some((p, i) => p !== state.corners[i] && dist(p, state.corners[i]) > 0)) state.folds = null; // corners were swapped around
   state.corners = q;
   const page = state.page;
@@ -1597,7 +1747,7 @@ async function doScan() {
     showResult();
   } catch (e) {
     console.error(e);
-    toast("Something went wrong while straightening.");
+    toast(t("straightenFailed"));
   } finally {
     busy(false);
   }
@@ -1606,10 +1756,10 @@ $("#doScan").onclick = doScan;
 
 function showResult() {
   const n = state.doc.length, i = state.doc.indexOf(state.page);
-  $("#resTitle").textContent = n > 1 ? `Page ${i + 1} of ${n}` : "Your scan";
+  $("#resTitle").textContent = n > 1 ? t("pageOf", { i: i + 1, n }) : t("yourScan");
   $("#applyAllRow").hidden = n < 2;
   syncLookControls();
-  showScreen("result");
+  showScreen("result"); // also fits the header to the new title
   refreshSaveButtons();
 }
 // Puts the look chips and sliders in line with the page being edited.
@@ -1695,7 +1845,7 @@ async function runExport(page, seq) {
     page.stale = false;
   } catch (e) {
     console.error(e);
-    toast("Couldn't prepare the image.");
+    toast(t("prepareFailed"));
   } finally {
     refreshSaveButtons();
     if (!$("#pages").hidden) renderGrid();
@@ -1732,10 +1882,10 @@ $("#applyAll").onclick = async () => {
   const cur = state.page, look = { filter: state.filter, adj: { ...state.adj } };
   const same = (p) => p.filter === look.filter && JSON.stringify(p.adj) === JSON.stringify(look.adj);
   const others = state.doc.filter((p) => p !== cur && !same(p));
-  if (!others.length) { toast("All pages already have this look."); return; }
+  if (!others.length) { toast(t("sameLook")); return; }
   try {
     for (let i = 0; i < others.length; i++) {
-      busy(true, `Updating page ${i + 1} of ${others.length}…`);
+      busy(true, t("updating", { i: i + 1, n: others.length }));
       await nextFrame();
       const p = others[i];
       Object.assign(p, { filter: look.filter, adj: { ...look.adj } });
@@ -1747,10 +1897,10 @@ $("#applyAll").onclick = async () => {
     await loadPage(cur, false);
     straighten();
     renderPreview();
-    toast(`This look is now on all ${state.doc.length} pages.`);
+    toast(t("lookApplied", state.doc.length));
   } catch (e) {
     console.error(e);
-    toast("Something went wrong while updating the pages.");
+    toast(t("updateFailed"));
   } finally {
     busy(false);
     refreshSaveButtons();
@@ -1801,20 +1951,19 @@ function showPages() {
 }
 function renderGrid() {
   const n = state.doc.length, grid = $("#grid");
-  $("#docTitle").textContent = n === 1 ? "1 page" : `${n} pages`;
-  $("#gridHint").textContent = n > 1
-    ? "Tap a page to edit it. Press and hold a page, then drag it to change the order."
-    : "Tap the page to edit it. Add more pages to make a multi-page PDF.";
+  $("#docTitle").textContent = t("pagesCount", n);
+  $("#gridHint").textContent = n > 1 ? t("gridHintMany") : t("gridHintOne");
   grid.textContent = "";
   state.doc.forEach((p, i) => {
-    const t = document.createElement("div");
-    t.className = "tile" + (p.stale ? " pending" : "");
-    t.dataset.id = p.id; t.tabIndex = 0;
-    t.setAttribute("role", "button"); t.setAttribute("aria-label", `Page ${i + 1}`);
-    t.innerHTML = `<img alt="" draggable="false"><span class="num">${i + 1}</span>`
-      + `<button class="del" aria-label="Remove page ${i + 1}"><svg class="i"><use href="#i-close"/></svg></button>`;
-    if (p.thumb) t.querySelector("img").src = p.thumb;
-    grid.appendChild(t);
+    const tile = document.createElement("div");
+    tile.className = "tile" + (p.stale ? " pending" : "");
+    tile.dataset.id = p.id; tile.tabIndex = 0;
+    tile.setAttribute("role", "button"); tile.setAttribute("aria-label", t("pageN", i + 1));
+    tile.innerHTML = `<img alt="" draggable="false"><span class="num">${i + 1}</span>`
+      + `<button class="del" aria-label="${t("removePageN", i + 1)}"><svg class="i"><use href="#i-close"/></svg></button>`
+      + `<button class="rot" aria-label="${t("rotatePageN", i + 1)}"><svg class="i"><use href="#i-rotate"/></svg></button>`;
+    if (p.thumb) tile.querySelector("img").src = p.thumb;
+    grid.appendChild(tile);
   });
 }
 const pageById = (id) => state.doc.find((p) => String(p.id) === String(id));
@@ -1822,18 +1971,37 @@ async function openPage(page) {
   if (state.page !== page || !state.base) {
     busy(true);
     try { await loadPage(page, false); straighten(); }
-    catch (e) { console.error(e); toast("Could not open this page."); return; }
+    catch (e) { console.error(e); toast(t("pageOpenFailed")); return; }
     finally { busy(false); }
   }
   renderPreview();
   showResult();
+}
+// Turn a page a quarter turn clockwise right from the page list.
+async function rotatePage(page) {
+  busy(true, t("rotating"));
+  await nextFrame();
+  try {
+    page.rotation++;
+    if (state.page === page && state.base) { await flushExport(); state.rotation = page.rotation; }
+    else { await loadPage(page, false); straighten(); }
+    setPageOutput(page, await renderOutput());
+    page.stale = false;
+  } catch (e) {
+    console.error(e);
+    toast(t("rotateFailed"));
+  } finally {
+    busy(false);
+    renderGrid();
+    refreshSaveButtons();
+  }
 }
 function removePage(page) {
   const i = state.doc.indexOf(page);
   if (i < 0) return;
   state.doc.splice(i, 1);
   showPages();
-  toast(`Page ${i + 1} removed.`, 5000, { label: "Undo", fn: () => { state.doc.splice(i, 0, page); showPages(); } });
+  toast(t("pageRemoved", i + 1), 5000, { label: t("undo"), fn: () => { state.doc.splice(i, 0, page); showPages(); } });
 }
 
 const grid = $("#grid");
@@ -1842,7 +2010,9 @@ grid.addEventListener("click", (e) => {
   if (suppressClick) return;
   const tile = e.target.closest(".tile"); if (!tile) return;
   const page = pageById(tile.dataset.id); if (!page) return;
-  if (e.target.closest(".del")) removePage(page); else openPage(page);
+  if (e.target.closest(".del")) removePage(page);
+  else if (e.target.closest(".rot")) rotatePage(page);
+  else openPage(page);
 });
 grid.addEventListener("keydown", (e) => {
   const tile = e.target.closest(".tile");
@@ -1855,7 +2025,7 @@ grid.addEventListener("contextmenu", (e) => { if (e.target.closest(".tile")) e.p
 let tileDrag = null;
 grid.addEventListener("pointerdown", (e) => {
   const tile = e.target.closest(".tile");
-  if (!tile || e.target.closest(".del") || e.button > 0 || tileDrag) return;
+  if (!tile || e.target.closest(".del, .rot") || e.button > 0 || tileDrag) return;
   tileDrag = { tile, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse: e.pointerType === "mouse", active: false, timer: 0 };
   if (!tileDrag.mouse) tileDrag.timer = setTimeout(startTileDrag, 300);
 });
@@ -1912,11 +2082,11 @@ function endTileDrag(e) {
   cancelAnimationFrame(d.raf);
   d.ghost.remove();
   d.tile.classList.remove("placeholder");
-  const order = [...grid.children].map((t) => pageById(t.dataset.id));
+  const order = [...grid.children].map((el) => pageById(el.dataset.id));
   const moved = order.some((p, i) => p !== state.doc[i]);
   state.doc = order;
   renderGrid();
-  if (moved) toast("Order updated.", 1500);
+  if (moved) toast(t("orderUpdated"), 1500);
   suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); // not a tap
 }
 window.addEventListener("pointerup", endTileDrag);
@@ -1931,7 +2101,7 @@ $("#addSheet").addEventListener("click", (e) => { if (e.target.id === "addSheet"
 
 $("#docNew").onclick = () => {
   const n = state.doc.length;
-  if (!confirm(`Start a new scan? The ${n === 1 ? "page" : `${n} pages`} here will be removed.`)) return;
+  if (!confirm(t("confirmNew", n))) return;
   for (const p of state.doc) if (p.thumb) URL.revokeObjectURL(p.thumb);
   state.doc = []; state.page = null;
   Object.assign(state, { src: null, srcData: null, view: null, base: null, full: {}, small: {} });
@@ -1962,8 +2132,7 @@ async function shareFiles(files) {
     download(files[i], files[i].name);
     if (i < files.length - 1) await new Promise((r) => setTimeout(r, 400));
   }
-  const what = files.length > 1 ? `${files.length} files` : files[0].name;
-  toast(isTouch ? `Saved ${what} to Downloads` : `Downloaded ${what}`);
+  toast(t("saved", { n: files.length, name: files[0].name, touch: isTouch }));
   return true;
 }
 const jpegFile = (page, name) => new File([page.jpeg.bytes], name, { type: "image/jpeg" });
@@ -2025,7 +2194,7 @@ function savePdf() {
 $("#savePdf").onclick = savePdf;
 $("#docPdf").onclick = savePdf;
 
-$("#saveNote").textContent = isIOS ? "Photo: tap “Save Image” in the share sheet. PDF: tap “Save to Files”." : "";
+$("#saveNote").textContent = isIOS ? t("saveNoteIOS") : "";
 updateSliderState();
 refreshSaveButtons();
 </script>

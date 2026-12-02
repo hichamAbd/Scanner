@@ -24,13 +24,16 @@ A phone-friendly web app that turns photos of documents into flat, straight scan
    zero it). *Use this look on all pages* applies the look and sliders to every page. New pages start with
    the look you picked last. *Crop* goes back to the corners, *Rotate* turns the page.
 5. **Pages**: all pages as thumbnails. **Press and hold a page, then drag it** to change the order
-   (with a mouse, just drag). Tap a page to edit it, × to remove it (with Undo). *Add* scans more pages.
+   (with a mouse, just drag). Tap a page to edit it, × to remove it (with Undo), ⟳ to turn it.
+   *Add* scans more pages.
 6. **Save**:
    - **Photo** (on a page) saves that page as a JPEG; **Photos** (on the Pages screen) saves every page.
      iPhone: tap *Save Image(s)* in the share sheet to put them in Photos.
      Android: pick your gallery app in the share sheet, or they land in *Downloads*.
    - **PDF** saves all pages, in order, as one PDF. iPhone: tap *Save to Files*.
    - *New scan* clears the pages to start another document.
+
+The app is in **English or French**, following the browser's preferred languages.
 
 Everything runs in the browser: the photo is never uploaded anywhere. No libraries are used.
 Page detection (Canny edges, brightness and background-color segmentation, convex hull,
